@@ -28,4 +28,6 @@ public interface BookingRepository extends MongoRepository<Booking, String> {
     @Query("{'start_time' :  ?0, 'end_time': ?1 ,'bookingStatus': 'CONFIRMED'}")
     List<Booking> findBookingByBookingStatusAndStartTimeAndEndTime(LocalDateTime start, LocalDateTime end);
 
+
+
 }

@@ -3,29 +3,51 @@ package com.bcs.meetroom.services;
 import com.bcs.meetroom.dtos.RoomDTO;
 import com.bcs.meetroom.exceptions.ResourceNotFoundException;
 import com.bcs.meetroom.models.Booking;
+import com.bcs.meetroom.models.Image;
 import com.bcs.meetroom.models.Room;
 import com.bcs.meetroom.repositories.BookingRepository;
+import com.bcs.meetroom.repositories.ImageRepository;
 import com.bcs.meetroom.repositories.RoomRepository;
 import lombok.NonNull;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class RoomService {
+    @Value("${file.upload-dir}")
+    private String uploadDir = "uploads";
     private  final RoomRepository roomRepository;
     private final BookingRepository bookingRepository;
+    private final ImageRepository imageRepository;
+    public RoomService(RoomRepository roomRepository, BookingRepository bookingRepository, ImageRepository imageRepository) {
+        this.roomRepository = roomRepository;
+        this.bookingRepository = bookingRepository;
+        this.imageRepository = imageRepository;
+    }
+
+    public String storeImage(MultipartFile file) throws IOException {
+        Path uploadPath = Paths.get("uploads", file.getOriginalFilename());
+        if(!Files.exists(uploadPath)){
+            Files.createDirectories(uploadPath);
+        }
+
+            String fileName = UUID.randomUUID() + "_" + file.getOriginalFilename();
+            Path filePath = Paths.get("uploads", fileName);
+            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+            return "uploads/" + fileName;
+    }
 
     public Room createRoom (RoomDTO roomDTO, List<MultipartFile> images) throws IOException {
         Room room = new Room();
@@ -36,10 +58,7 @@ public class RoomService {
 
         List<String> pathImages = new ArrayList<>();
         for (MultipartFile image : images) {
-            String name = image.getOriginalFilename();
-            String uri = "/uploads/" + name;
-            File file = new File(uri);
-            image.transferTo(file);
+            String uri = storeImage(image);
             pathImages.add(uri);
         }
         room.setImagesPath(pathImages);
@@ -74,23 +93,20 @@ public class RoomService {
     }
 
     public Room updateTheRoom(String roomId, RoomDTO roomDTO, List<MultipartFile> images) throws IOException {
-            Room room = roomRepository.findById(roomId).orElseThrow();
-            room.setName(roomDTO.getName());
-            room.setCapacity(roomDTO.getCapacity());
-            room.setPlace(roomDTO.getPlace());
-            room.setEquipments(roomDTO.getEquipments());
+            Room rooms = roomRepository.findById(roomId).orElseThrow();
+            rooms.setName(roomDTO.getName());
+            rooms.setCapacity(roomDTO.getCapacity());
+            rooms.setPlace(roomDTO.getPlace());
+            rooms.setEquipments(roomDTO.getEquipments());
 
-            List<String> pathImages = new ArrayList<>();
+            List<String> listImages = new ArrayList<>();
             for (MultipartFile image : images) {
-                String name = image.getOriginalFilename();
-                String uri = "/uploads/" + name;
-                File file = new File(uri);
-                image.transferTo(file);
-                pathImages.add(uri);
+                String uri = storeImage(image);
+                listImages.add(uri);
             }
-            room.setImagesPath(pathImages);
+            rooms.setImagesPath(listImages);
 
-            return roomRepository.save(room);
+            return roomRepository.save(rooms);
     }
 
     public List<Room> occupiedRoomsForTheDay(@NonNull LocalDate date) {

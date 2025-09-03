@@ -6,6 +6,7 @@ import com.bcs.meetroom.services.RoomService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -19,14 +20,17 @@ import java.util.List;
 
 
 @RestController
-@RequiredArgsConstructor
 @RequestMapping("/api/rooms")
 public class RoomController {
+    public RoomController(RoomService roomservice) {
+        this.roomservice = roomservice;
+    }
+
     private final RoomService roomservice;
 
     // POST /api/rooms
-    @PostMapping
-    public ResponseEntity<Room> createRoom(@RequestBody RoomDTO roomDTO, @RequestPart("images")List<MultipartFile> images) throws IOException {
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Room> createRoom(@RequestPart("data") RoomDTO roomDTO, @RequestPart("images")List<MultipartFile> images) throws IOException {
         return new ResponseEntity<>(roomservice.createRoom(roomDTO, images), HttpStatus.CREATED);
     }
     // GET /api/rooms
@@ -50,22 +54,23 @@ public class RoomController {
 
     // DELETE /api/rooms/:id
     @DeleteMapping("/{id}")
-    public void removeRoom (@PathVariable String id) {
+    public void removeRoom (@PathVariable("id") String id) {
         roomservice.deleteTheRoomById(id);
     }
 
     // PUT /api/rooms/:id
     @PutMapping("/{id}")
-    public Room updateRoom(@PathVariable String id, @RequestBody RoomDTO roomDTO , @RequestPart("images") List<MultipartFile> images ) throws IOException {
+    public Room updateRoom(@PathVariable("id") String id, @RequestPart("data") RoomDTO roomDTO , @RequestPart("images") List<MultipartFile> images ) throws IOException {
         return roomservice.updateTheRoom(id, roomDTO, images);
     }
 
     // GET /api/rooms/:id
     @GetMapping("/{id}")
-    public  Room getRoomById(@PathVariable String id){
+    public  Room getRoomById(@PathVariable("id") String id){
         return roomservice.findRoomById(id);
     }
     // /api/rooms/scheduled
+
     @GetMapping("/scheduled")
     public List<Room> getAllRoomsScheduled(@RequestParam LocalDate date) {
         return roomservice.occupiedRoomsForTheDay(date);

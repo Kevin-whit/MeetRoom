@@ -11,5 +11,5 @@ public interface RoomRepository extends MongoRepository<Room, String> {
     @Query("{'capacity' : {$gte : ?0}, 'equipments' : {$all :  ?1 } }")
     List<Room> findAvailableRooms(int minCapacity, List<String> requiredEquipments);
 
-    List<Room> findOccupiedRoomsByDay();
+    //List<Room> findOccupiedRoomsByDay();
 }
